@@ -1,2 +1,10 @@
 [build]
-functions = "netlify/functions"
+  functions = "netlify/functions"
+  publish   = "."
+
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type, Authorization"
