@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>הזמנה אישית מתוך המילים של שלו</title>
+  <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1 class="brand-title">הזמנה אישית מתוך המילים של שלו</h1>
+      <p class="brand-sub">בחרו מתוך הציטוטים של שלו את זה שנגע בכם במיוחד, זה שיכול להאיר גם למישהו אחר.</p>
+    </header>
+
+    <!-- שלב 1 -->
+    <section id="step1" class="card step active">
+      <h2>שלב 1 — בחירת ציטוט</h2>
+      <label for="quoteSelect">בחרו ציטוט</label>
+      <select id="quoteSelect" required>
+        <option value="" selected disabled>בחרו ציטוט</option>
+      </select>
+
+      <div class="mini-actions">
+        <button id="toStep2" class="primary" disabled>המשך לשלב הפרטים</button>
+      </div>
+    </section>
+
+    <!-- שלב 2 -->
+    <section id="step2" class="card step">
+      <h2>שלב 2 — פרטים לקבלת הציטוט במייל</h2>
+      <form id="leadForm" novalidate>
+        <label for="firstName">שם פרטי</label>
+        <input id="firstName" name="firstName" type="text" required />
+
+        <label for="lastName">שם משפחה</label>
+        <input id="lastName" name="lastName" type="text" required />
+
+        <label for="email">אימייל</label>
+        <input id="email" name="email" type="email" required />
+
+        <label for="phone">טלפון / וואטסאפ</label>
+        <input id="phone" name="phone" type="tel" required />
+
+        <div style="margin-top:8px">
+          <input id="optin" name="optin" type="checkbox" checked />
+          <label for="optin">אני מסכים/ה לקבל עדכונים מעמותת 'בדרך שלו'. ניתן להסיר בכל עת</label>
+        </div>
+
+        <div class="mini-actions">
+          <button id="back1" type="button" class="copy-btn">חזרה</button>
+          <button id="submitBtn" class="primary" type="submit" disabled>הכן לי פוסט</button>
+        </div>
+        <div id="status" class="status"></div>
+      </form>
+    </section>
+
+    <!-- שלב 3 -->
+    <section id="step3" class="card step">
+      <h2>שלב 3 — הורדה וטקסט מוצע</h2>
+      <div class="row" style="display:flex; gap:24px; flex-wrap:wrap">
+        <!-- תצוגת סטורי -->
+        <div style="flex:1; min-width:260px">
+          <label>תמונה (סטורי)</label>
+          <img id="finalImgStory" alt="סטורי" style="max-width:260px;border-radius:12px;border:1px solid #e5e7eb" />
+          <div class="download-box" style="margin-top:10px">
+            <a id="downloadStoryLink" class="primary" download>הורדה (סטורי)</a>
+          </div>
+        </div>
+
+        <!-- תצוגת פוסט -->
+        <div style="flex:1; min-width:260px">
+          <label>תמונה (פוסט)</label>
+          <img id="finalImgPost" alt="פוסט" style="max-width:260px;border-radius:12px;border:1px solid #e5e7eb" />
+          <div class="download-box" style="margin-top:10px">
+            <a id="downloadPostLink" class="primary" download>הורדה (פוסט)</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="webhookStatus" class="small-hint" aria-live="polite" style="margin-top:6px"></div>
+
+      <div style="margin-top:18px">
+        <label for="postText">טקסט מוצע לפרסום</label>
+        <textarea id="postText" rows="10"></textarea>
+        <div class="mini-actions">
+          <button id="copyPost" type="button" class="copy-btn">העתקת הטקסט</button>
+          <button id="back2" type="button" class="copy-btn">חזרה</button>
+        </div>
+        <p class="small-hint">אפשר לערוך את הטקסט לפני העתקה.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  // URL של הוובהוק לאוטומציה של Wix
+  const WEBHOOK_URL = "https://manage.wix.com/_api/webhook-trigger/report/197e2e5a-60ab-4d23-ac06-bde86eff4e93/e025a53c-4596-42ac-b0e5-9d493997e978";
+
+  // מילון הציטוטים (כמו שהיה)
+  const quoteImages = {
+    q1: { text: "אם הלב אומר לפעול, אם התת מודע אומר לך ללכת על זה - תפסיק לחשוב יותר מדי וצא לדרך! (שלו זלצמן)" },
+    q2: { text: "מגיע לי ולסובבים שלי שאהיה הגרסה הטובה ביותר של עצמי (שלו זלצמן)" },
+    q3: { text: "מחשבה חיובית ואמונה מלאה במטרה המוגדרת, הכרחית להשגת המטרה (שלו זלצמן)" },
+    q4: { text: "חשיבה חיובית זו בחירה. אני בוחר לחשוב באופן חיובי (שלו זלצמן)" },
+    q5: { text: "השיפור נובע מעשייה (שלו זלצמן)" },
+    q6: { text: "האנרגיה שלכם היא משאב יקר ערך. אל תאפשרו למישהו אחר לגזול אותה מכם. (שלו זלצמן)" },
+    q7: { text: "תמיד קיימת הזדמנות להכיר תודה על הדברים בחיינו (שלו זלצמן)" },
+    q8: { text: "אני הווינר של החיים שלי (שלו זלצמן)" },
+    q9: { text: "הכירו תודה על השמיים הכחולים ועל כך שהלב שלכם פועם מבלי שתצטרכו לחשוב על כך (שלו זלצמן)" },
+    q10:{ text: "תמיד! חולם ושואף בגדול! (שלו זלצמן)" },
+    q11:{ text: "אל תפחד להיכשל. כישלון הוא תנאי להצלחה. אם תקבלו ברצון כישלון, לא תחושו עצבות כשהם יקרו (שלו זלצמן)" },
+    q12:{ text: "לקום עם מוד של אלופים, להודות על זה שאני חי ושיש לי הזדמנות לתת את כל כולי (שלו זלצמן)" }
+  };
+
+  // יישוב רשימת הציטוטים בבחירה
+  const quoteSelect = document.getElementById('quoteSelect');
+  Object.entries(quoteImages).forEach(([key, value]) => {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = value.text;
+    quoteSelect.appendChild(option);
+  });
+
+  // ניווט בין שלבים
+  const toStep2Btn = document.getElementById('toStep2');
+  quoteSelect.addEventListener('change', () => {
+    toStep2Btn.disabled = (quoteSelect.value === "");
+  });
+
+  document.getElementById('toStep2').addEventListener('click', () => {
+    document.getElementById('step1').classList.remove('active');
+    document.getElementById('step2').classList.add('active');
+  });
+
+  document.getElementById('back1').addEventListener('click', () => {
+    document.getElementById('step2').classList.remove('active');
+    document.getElementById('step1').classList.add('active');
+  });
+
+  document.getElementById('back2').addEventListener('click', () => {
+    document.getElementById('step3').classList.remove('active');
+    document.getElementById('step2').classList.add('active');
+  });
+
+  // אלמנטים שלב 2 + 3
+  const leadForm = document.getElementById('leadForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const webhookStatus = document.getElementById('webhookStatus');
+
+  const finalImgStory = document.getElementById('finalImgStory');
+  const finalImgPost  = document.getElementById('finalImgPost');
+  const downloadStoryLink = document.getElementById('downloadStoryLink');
+  const downloadPostLink  = document.getElementById('downloadPostLink');
+  const postText = document.getElementById('postText');
+
+  // טקסט קצר (הטקסט שביקשת להציג תמיד בשלב 3)
+  const shortPostText = `לאחרונה נחשפתי לעמותת “בדרך שלו” 💙
+שהוקמה לזכרו של שלו זלצמן ז״ל,
+לוחם צנחנים גיבור שנפל בדצמבר 2023.
+
+בהשראת היומנים שלו נולד:
+“יומן המסע האישי – בדרך שלו”.
+
+העמותה מקדישה את ההכנסות
+לצעירים וחיילים משוחררים.
+
+בחרתי ציטוט של שלו
+שהאיר לי את הלב 💙
+
+וזאת גם המלצה לכם לבחור ציטוט
+ולהצטרף למסע 🙏
+
+לרכישת יומן:
+www.shalevsway.org/product-page/diary-order
+
+רוצים גם להקדיש ציטוט לזכרו?
+כנסו לאפליקציה ובחרו:
+https://www.shalevsway.org/quotes-app`;
+
+  // ואלידציה בסיסית לטופס
+  leadForm.addEventListener('input', () => {
+    submitBtn.disabled = !(leadForm.checkValidity());
+  });
+
+  // שליחה + יצירת שתי התמונות להורדה
+  leadForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const selectedQuote = quoteSelect.value;
+
+    // קבצי תמונה לשני הפורמטים (JPG) לפי המזהה
+    const storyFilename = `${selectedQuote}_story.jpg`;
+    const postFilename  = `${selectedQuote}_landscape.jpg`;
+
+    finalImgStory.src = `images/${storyFilename}`;
+    finalImgPost.src  = `images/${postFilename}`;
+
+    downloadStoryLink.href = finalImgStory.src;
+    downloadPostLink.href  = finalImgPost.src;
+
+    // טקסט אחד (קצר)
+    postText.value = shortPostText;
+
+    // שליחת מידע ל-Wix רק אם יש opt-in
+    if (document.getElementById('optin').checked) {
+      const data = {
+        firstName: leadForm.firstName.value,
+        lastName:  leadForm.lastName.value,
+        email:     leadForm.email.value,
+        phone:     leadForm.phone.value,
+        optin:     true,
+        timestamp: new Date().toISOString(),
+        source:    'quotes_app'
+      };
+
+      try {
+        await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        webhookStatus.textContent = "הפרטים נשלחו בהצלחה.";
+      } catch {
+        webhookStatus.textContent = "שגיאה בשליחת הפרטים. אפשר להמשיך להורדה.";
+      }
+    } else {
+      webhookStatus.textContent = "";
+    }
+
+    // מעבר לשלב 3
+    document.getElementById('step2').classList.remove('active');
+    document.getElementById('step3').classList.add('active');
+  });
+
+  // העתקת הטקסט
+  document.getElementById('copyPost').addEventListener('click', () => {
+    postText.select();
+    document.execCommand('copy');
+  });
+  </script>
+</body>
+</html>
